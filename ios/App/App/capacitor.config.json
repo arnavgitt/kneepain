@@ -1,0 +1,14 @@
+{
+	"appId": "com.arnav.meridian",
+	"appName": "Meridian",
+	"webDir": "www",
+	"ios": {
+		"contentInset": "automatic",
+		"backgroundColor": "#05070A",
+		"limitsNavigationsToAppBoundDomains": true
+	},
+	"server": {
+		"iosScheme": "capacitor"
+	},
+	"packageClassList": []
+}

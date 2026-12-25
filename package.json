@@ -1,0 +1,17 @@
+{
+  "name": "meridian-ios",
+  "version": "1.0.0",
+  "description": "Meridian — Personal Time Intelligence (iOS, local-only data)",
+  "private": true,
+  "scripts": {
+    "sync": "npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
