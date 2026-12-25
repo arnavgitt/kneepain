@@ -1,0 +1,63 @@
+name: Build Meridian IPA (unsigned, for AltStore)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, meridian-ios]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Generate app icon and splash
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PYEOF'
+          from PIL import Image, ImageDraw, ImageFont
+          import os
+          def make(size, path):
+              img = Image.new('RGB', (size, size), (5,7,10))
+              d = ImageDraw.Draw(img)
+              m = size//8
+              d.rounded_rectangle([m,m,size-m,size-m], radius=size//6, fill=(232,131,107))
+              try:
+                  f = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', int(size*0.55))
+              except Exception:
+                  f = ImageFont.load_default()
+              d.text((size/2, size/2), 'M', font=f, fill=(5,7,10), anchor='mm')
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              img.save(path)
+          make(1024, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png')
+          for n in ['splash-2732x2732.png','splash-2732x2732-1.png','splash-2732x2732-2.png']:
+              make(2732, f'ios/App/App/Assets.xcassets/Splash.imageset/{n}')
+          PYEOF
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Sync Capacitor iOS
+        run: npx cap sync ios
+      - name: Install CocoaPods dependencies
+        working-directory: ios/App
+        run: pod install
+      - name: Build unsigned app
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find build -name "App.app" -type d | head -n 1)
+          echo "Found app at: $APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/Meridian.app
+          zip -r Meridian.ipa Payload
+          ls -lh Meridian.ipa
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-IPA
+          path: Meridian.ipa
+          if-no-files-found: error
